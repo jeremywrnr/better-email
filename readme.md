@@ -29,6 +29,7 @@ npm run fix        # fix formatting
 npm run clean      # remove build artifacts
 just ci            # what CI runs on PRs: build, store lint, format check
 npm run test:integration  # end-to-end checks against live Gmail (see below)
+npm run test:integration:profile  # same, with a per-test timeline (test/integration/PROFILE.md)
 ```
 
 `test:integration` needs a signed-in Gmail in a Chrome on DevTools port 9222
