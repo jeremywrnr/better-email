@@ -9,8 +9,8 @@
     "fix": "prettier . --write",
     "clean": "rm -rf  dist/ web-ext-artifacts/",
     "publish": "webpack --no-watch --mode production && web-ext build --overwrite-dest",
-    "test:integration": "node --test --test-concurrency=1 --test-timeout=120000 \"test/integration/*.test.mjs\"",
-    "test:integration:profile": "node --test --test-concurrency=1 --test-timeout=120000 --test-reporter=./test/integration/timeline-reporter.mjs \"test/integration/*.test.mjs\""
+    "test:integration": "node --test --test-timeout=120000 \"test/integration/*.test.mjs\"",
+    "test:integration:profile": "node --test --test-timeout=120000 --test-reporter=./test/integration/timeline-reporter.mjs \"test/integration/*.test.mjs\""
   },
   "devDependencies": {
     "@babel/core": "^7.26.0",
