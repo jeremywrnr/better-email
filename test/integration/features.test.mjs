@@ -61,6 +61,24 @@ describe("features", () => {
     );
   });
 
+  test("footer stays at the bottom of a short list", async () => {
+    // A query that matches nothing gives an empty list, whatever the mailbox.
+    await page.evaluate(`location.hash = "#section_query/bgfooterprobezzq"`);
+    const gap = await waitFor(
+      page,
+      `(() => {
+        const sc = [...document.querySelectorAll(".aeJ")].find((e) => e.offsetParent);
+        const f = sc?.querySelector("[role=contentinfo]");
+        return f?.offsetParent && sc.getBoundingClientRect().bottom - f.getBoundingClientRect().bottom;
+      })()`,
+      "footer in the empty list",
+    );
+    // Gmail's own footer margin is 16px; without the fix the gap is the
+    // unused height of the pane.
+    assert.ok(gap <= 24, `footer is ${Math.round(gap)}px above the bottom`);
+    await page.evaluate(`location.hash = "#inbox"`);
+  });
+
   test("copy permalink copies a link that opens the same thread", async () => {
     await openReadThread(page);
     const subject = await page.evaluate(
