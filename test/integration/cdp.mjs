@@ -109,7 +109,10 @@ async function attach(t) {
       clickCount: 1,
     });
   // Real mouse events; Gmail ignores many synthetic .click()s and :hover needs a pointer.
+  // The tab is brought to the front first: tests in other files run at the same
+  // time in their own tabs, and a background tab may not get hover events.
   const hover = async (target) => {
+    await send("Page.bringToFront");
     const box = await center(target);
     await mouse("mouseMoved", { x: box.x, y: box.y + 80 }); // enter from outside
     await mouse("mouseMoved", box);
