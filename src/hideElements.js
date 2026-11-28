@@ -12,7 +12,10 @@ const HIDE_SELECTORS = {
     'div:has(> span > button[aria-label*="Gemini"])',
   ],
   hideAIOverview: ["div.eJPjde"],
-  hideSuggestedReplies: ['.mVCoBd:has([aria-label^="Suggested reply"])'],
+  hideSuggestedReplies: [
+    '.mVCoBd:has([aria-label^="Suggested reply"])',
+    'div:has(> [role="toolbar"][aria-label="Suggested replies"])',
+  ],
   hideStorageUsed: ['a[href*="storage_meter"]'],
   hideEmojiReaction: [
     'div.wrsVRe[data-position="dynamic"]',
