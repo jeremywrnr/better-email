@@ -43,19 +43,23 @@ function applyClickToCopy() {
   getEmailSpans().forEach(addClickToCopy);
 }
 
+// Always-on fixes for Gmail's own layout bugs.
+const LAYOUT_FIXES_CSS = `
+  /* Sender name descenders clipped in the search header. */
+  .c5 { overflow: visible !important; }
+
+  /* Keep the footer at the bottom of the mail pane. Gmail sizes the list
+     (.aeF) with an inline min-height that's a fraction of the window, so on a
+     tall window a short list leaves the footer (.aeG) partway up the page. */
+  .aeJ:has(> .aeG > [role="contentinfo"]) { display: flex !important; flex-direction: column; }
+  .aeJ > .aeF { flex-shrink: 0; }
+  .aeJ > .aeG { margin-top: auto; }
+`;
+
 let clickToFilterInterval;
 
 async function init() {
-  // Fix Gmail bug: sender name descenders clipped in search header
-  injectStyle(".c5 { overflow: visible !important; }");
-  // Keep the footer at the bottom of the mail pane. Gmail sizes the list with
-  // an inline min-height that's a fraction of the window, so on a tall window
-  // a short list leaves the footer partway up with blank space below it.
-  injectStyle(`
-    .aeJ:has(> .aeG > [role="contentinfo"]) { display: flex !important; flex-direction: column; }
-    .aeJ:has(> .aeG > [role="contentinfo"]) > * { flex-shrink: 0; }
-    .aeJ > .aeG:has(> [role="contentinfo"]) { margin-top: auto; }
-  `);
+  injectStyle(LAYOUT_FIXES_CSS);
   const settings = await browser.storage.local.get(DEFAULTS);
   log("Settings", settings);
 
