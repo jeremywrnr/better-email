@@ -1,6 +1,9 @@
 // node:test reporter that prints a timeline of the integration run: when each
 // test and suite started (ms since the run began) and how long it took.
 // Suite time not covered by its tests is its before/after hooks.
+// Test files run in parallel, and node:test holds back a file's results until
+// the file it is streaming finishes, so every duration is exact but the start
+// times of the later file can show up late.
 //
 //   npm run test:integration:profile
 //   TIMELINE_OUT=timeline.jsonl npm run test:integration:profile  # also as JSON lines

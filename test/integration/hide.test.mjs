@@ -9,8 +9,8 @@ import {
   assertBrowser,
   openGmail,
   openReadThread,
-  sleep,
   visibility,
+  waitFor,
 } from "./gmail.mjs";
 
 const PROBES = {
@@ -36,8 +36,15 @@ describe("hide settings", () => {
       openGmail("#inbox"),
     ]);
     await openReadThread(pages.thread);
-    // Some thread controls render late; "absent" would otherwise become a skip.
-    await sleep(1500);
+    // Thread controls (Print all, reactions, suggested replies) render within
+    // ~100ms of the thread; wait for one rather than sleeping a fixed time.
+    // A probe that still isn't there is reported as a skip.
+    await waitFor(
+      pages.thread,
+      `document.querySelector('button[aria-label="Print all"]')`,
+      "thread controls",
+      3000,
+    ).catch(() => {});
   });
 
   after(() => Promise.all(Object.values(pages).map((p) => p.close())));
