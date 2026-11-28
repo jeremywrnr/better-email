@@ -6,7 +6,30 @@ and suite started and how long it took. Time in a suite that its tests don't
 cover is its `before`/`after` hooks. Set `TIMELINE_OUT=file.jsonl` to also get
 the rows as JSON lines.
 
-## Baseline (2026-11-28)
+## Now: 8.8–10.7s (2026-11-28)
+
+Four runs after three changes: the two test files run in parallel (they
+already used their own tabs), the hide suite waits for the thread's controls
+instead of sleeping 1.5s (they render within ~100ms of the thread, suggested
+replies included), and mouse input brings its tab to the front first, so a
+parallel file's tab can't swallow the hover.
+
+The wall time is now the features file. Its biggest test is the permalink
+test (~4.5s: open a read thread, then a cold load of the copied link). The
+hide file (~6.2s, mostly two cold tabs and opening a thread) runs alongside
+it.
+
+| Run | Total | features | hide settings |
+| --- | ----- | -------- | ------------- |
+| 1   | 9.5s  | 9.3s     | 5.3s          |
+| 2   | 10.1s | 9.9s     | 5.0s          |
+| 3   | 8.8s  | 8.6s     | 5.2s          |
+| 4   | 10.7s | 10.5s    | 5.3s          |
+
+Both files open and search for a read thread. Sharing one would save nothing
+now, since they run at the same time in separate processes.
+
+## Baseline, one file at a time (2026-11-28)
 
 Three runs against live Gmail, from Chrome for Testing on a remote Intel Mac,
 with DevTools tunneled over SSH: **15.9–18.3s**, the slowest right after a
