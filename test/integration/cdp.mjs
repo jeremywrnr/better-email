@@ -14,6 +14,15 @@ export async function connect(match) {
 
 const LOAD_TIMEOUT_MS = 30000;
 
+// Resolves to the first truthy result of `check()`, polled every `every` ms,
+// or to the last (falsy) result once `ms` have passed.
+export async function poll(check, ms, every = 250) {
+  for (const end = Date.now() + ms; ; await sleep(every)) {
+    const v = await check();
+    if (v || Date.now() >= end) return v;
+  }
+}
+
 // Open `url` in a new tab and resolve once it has loaded; close() closes the tab.
 export async function openTab(url) {
   const t = await (
@@ -30,7 +39,6 @@ export async function openTab(url) {
     });
   await page.send("Page.enable");
   const loaded = page.once("Page.loadEventFired");
-  await page.send("Page.navigate", { url });
   const close = () => fetch(`${CDP}/json/close/${t.id}`);
   // Without a limit a tab that never loads hangs the run: hooks have no timeout.
   let timer;
@@ -41,6 +49,7 @@ export async function openTab(url) {
     );
   });
   try {
+    await page.send("Page.navigate", { url });
     await Promise.race([loaded, timedOut]);
   } catch (err) {
     await close();
@@ -109,20 +118,23 @@ async function attach(t) {
     return result.value;
   };
   // Scrolls `target` into view; returns its center and box. Waits a few
-  // seconds for it: Gmail re-renders views (a thread header, say) just after
-  // showing them, so an element found a moment ago can briefly be gone.
+  // seconds for it, since pages re-render (Gmail redraws a thread header just
+  // after showing it) and an element found a moment ago can briefly be gone.
   const center = async (target) => {
-    for (const end = Date.now() + 3000; ; await sleep(100)) {
-      const box = await evaluate(`(() => {
-        const e = ${finder(target)};
-        if (!e) return null;
-        e.scrollIntoView({ block: "center" });
-        const r = e.getBoundingClientRect();
-        return { x: r.x + r.width / 2, y: r.y + r.height / 2, top: r.top, tag: e.tagName };
-      })()`);
-      if (box) return box;
-      if (Date.now() > end) throw new Error(`no element for ${target}`);
-    }
+    const box = await poll(
+      () =>
+        evaluate(`(() => {
+          const e = ${finder(target)};
+          if (!e) return null;
+          e.scrollIntoView({ block: "center" });
+          const r = e.getBoundingClientRect();
+          return { x: r.x + r.width / 2, y: r.y + r.height / 2, top: r.top, tag: e.tagName };
+        })()`),
+      3000,
+      100,
+    );
+    if (!box) throw new Error(`no element for ${target}`);
+    return box;
   };
   const mouse = (type, { x, y }) =>
     send("Input.dispatchMouseEvent", {

@@ -1,11 +1,9 @@
 // Gmail-specific helpers for the integration tests. Tests run against the real,
 // signed-in Gmail in chrome-dev, in their own tabs, and only open threads that
 // are already read so nothing in the mailbox changes.
-import { setTimeout as sleep } from "node:timers/promises";
-import { CDP, openTab } from "./cdp.mjs";
+import { CDP, openTab, poll } from "./cdp.mjs";
 
 export const GMAIL = "https://mail.google.com/mail/u/0/";
-export { sleep };
 // --test-timeout covers tests but not hooks, which would otherwise never time out.
 export const HOOK_TIMEOUT = { timeout: 90000 };
 
@@ -24,17 +22,17 @@ export async function assertBrowser() {
 // Only Gmail's own boot-time reloads (which destroy the JS context) are retried;
 // any other error in `expr` is thrown as is.
 export async function waitFor(page, expr, what = expr, ms = 20000) {
-  for (const end = Date.now() + ms; Date.now() < end; await sleep(250)) {
+  const v = await poll(async () => {
     try {
       // Elements can't cross CDP by value; report them as true.
-      const v = await page.evaluate(
+      return await page.evaluate(
         `(() => { const v = ${expr}; return v instanceof Node ? true : v; })()`,
       );
-      if (v) return v;
     } catch (err) {
       if (!/context|navigated/i.test(err.message)) throw err;
     }
-  }
+  }, ms);
+  if (v) return v;
   throw new Error(`timed out waiting for ${what}`);
 }
 
@@ -45,19 +43,21 @@ export async function openGmail(hash = "#inbox") {
   const page = await openTab(GMAIL + hash);
   const list = `document.querySelector("[role=main] tr[role=row]")`;
   try {
-    await waitFor(page, list, "message list", 10000).catch(async () => {
+    try {
+      await waitFor(page, list, "message list", 10000);
+    } catch {
       await page.send("Page.reload");
       await waitFor(page, list, "message list after a reload");
-    });
+    }
+    await waitFor(
+      page,
+      `document.querySelector("style[data-better-email]")`,
+      "extension styles (is the extension loaded in chrome-dev?)",
+    );
   } catch (err) {
     await page.close();
     throw err;
   }
-  await waitFor(
-    page,
-    `document.querySelector("style[data-better-email]")`,
-    "extension styles (is the extension loaded in chrome-dev?)",
-  );
   return page;
 }
 
