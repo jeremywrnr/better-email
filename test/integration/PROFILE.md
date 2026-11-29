@@ -26,6 +26,14 @@ it.
 | 3   | 8.8s  | 8.6s     | 5.2s          |
 | 4   | 10.7s | 10.5s    | 5.3s          |
 
+Follow-up hardening, after a run hung for hours and one in about six failed
+the permalink pair: `openTab` gives up on a tab that hasn't loaded in 30s,
+`before` hooks time out after 90s (`--test-timeout` doesn't cover hooks),
+`openGmail` reloads a tab whose list hasn't rendered in 10s, and `click`/`hover`
+wait up to 3s for their element, because Gmail re-renders the thread header
+just after opening it and the permalink button is briefly gone. Ten runs after
+a browser restart then passed in 8.7–11.9s.
+
 Both files open and search for a read thread. Sharing one would save nothing
 now, since they run at the same time in separate processes.
 

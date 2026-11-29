@@ -6,6 +6,8 @@ import { CDP, openTab } from "./cdp.mjs";
 
 export const GMAIL = "https://mail.google.com/mail/u/0/";
 export { sleep };
+// --test-timeout covers tests but not hooks, which would otherwise never time out.
+export const HOOK_TIMEOUT = { timeout: 90000 };
 
 export async function assertBrowser() {
   try {
@@ -37,13 +39,20 @@ export async function waitFor(page, expr, what = expr, ms = 20000) {
 }
 
 // A fresh tab on a Gmail view, with the list loaded and the extension active.
+// Now and then a cold Gmail tab stalls before rendering the list (seen with
+// several tabs booting at once); it gets one reload before the test fails.
 export async function openGmail(hash = "#inbox") {
   const page = await openTab(GMAIL + hash);
-  await waitFor(
-    page,
-    `document.querySelector("[role=main] tr[role=row]")`,
-    "message list",
-  );
+  const list = `document.querySelector("[role=main] tr[role=row]")`;
+  try {
+    await waitFor(page, list, "message list", 10000).catch(async () => {
+      await page.send("Page.reload");
+      await waitFor(page, list, "message list after a reload");
+    });
+  } catch (err) {
+    await page.close();
+    throw err;
+  }
   await waitFor(
     page,
     `document.querySelector("style[data-better-email]")`,
