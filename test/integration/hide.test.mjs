@@ -7,6 +7,7 @@ import { after, before, describe, test } from "node:test";
 import assert from "node:assert/strict";
 import {
   assertBrowser,
+  HOOK_TIMEOUT,
   openGmail,
   openReadThread,
   visibility,
@@ -45,7 +46,7 @@ describe("hide settings", () => {
       "thread controls",
       3000,
     ).catch(() => {});
-  });
+  }, HOOK_TIMEOUT);
 
   after(() => Promise.all(Object.values(pages).map((p) => p.close())));
 

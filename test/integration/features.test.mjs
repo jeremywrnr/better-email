@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { openTab } from "./cdp.mjs";
 import {
   assertBrowser,
+  HOOK_TIMEOUT,
   copiedText,
   openGmail,
   openReadThread,
@@ -17,7 +18,7 @@ describe("features", () => {
   before(async () => {
     await assertBrowser();
     page = await openGmail("#inbox");
-  });
+  }, HOOK_TIMEOUT);
   after(() => page?.close());
 
   test("loading status follows the load and finishes with the splash", async () => {

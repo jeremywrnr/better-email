@@ -1,5 +1,7 @@
 // DevTools-protocol helpers for the chrome-dev browser (see ~/.local/bin/chrome-dev).
 // Used by the integration tests and by the gmail-ui skill's scripts (as "#cdp").
+import { setTimeout as sleep } from "node:timers/promises";
+
 export const CDP = `http://127.0.0.1:${process.env.CHROME_DEV_PORT || 9222}`;
 
 // Attach to the first page tab whose URL contains `match`.
@@ -9,6 +11,8 @@ export async function connect(match) {
   if (!t) throw new Error(`no page matching ${match}`);
   return attach(t);
 }
+
+const LOAD_TIMEOUT_MS = 30000;
 
 // Open `url` in a new tab and resolve once it has loaded; close() closes the tab.
 export async function openTab(url) {
@@ -27,8 +31,24 @@ export async function openTab(url) {
   await page.send("Page.enable");
   const loaded = page.once("Page.loadEventFired");
   await page.send("Page.navigate", { url });
-  await loaded;
-  return { ...page, close: () => fetch(`${CDP}/json/close/${t.id}`) };
+  const close = () => fetch(`${CDP}/json/close/${t.id}`);
+  // Without a limit a tab that never loads hangs the run: hooks have no timeout.
+  let timer;
+  const timedOut = new Promise((_, fail) => {
+    timer = setTimeout(
+      () => fail(new Error(`${url} did not load`)),
+      LOAD_TIMEOUT_MS,
+    );
+  });
+  try {
+    await Promise.race([loaded, timedOut]);
+  } catch (err) {
+    await close();
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+  return { ...page, close };
 }
 
 // JS expression for the element `target` names: a CSS selector, or
@@ -88,17 +108,21 @@ async function attach(t) {
       );
     return result.value;
   };
-  // Scrolls `target` into view; returns its center and box.
+  // Scrolls `target` into view; returns its center and box. Waits a few
+  // seconds for it: Gmail re-renders views (a thread header, say) just after
+  // showing them, so an element found a moment ago can briefly be gone.
   const center = async (target) => {
-    const box = await evaluate(`(() => {
-      const e = ${finder(target)};
-      if (!e) return null;
-      e.scrollIntoView({ block: "center" });
-      const r = e.getBoundingClientRect();
-      return { x: r.x + r.width / 2, y: r.y + r.height / 2, top: r.top, tag: e.tagName };
-    })()`);
-    if (!box) throw new Error(`no element for ${target}`);
-    return box;
+    for (const end = Date.now() + 3000; ; await sleep(100)) {
+      const box = await evaluate(`(() => {
+        const e = ${finder(target)};
+        if (!e) return null;
+        e.scrollIntoView({ block: "center" });
+        const r = e.getBoundingClientRect();
+        return { x: r.x + r.width / 2, y: r.y + r.height / 2, top: r.top, tag: e.tagName };
+      })()`);
+      if (box) return box;
+      if (Date.now() > end) throw new Error(`no element for ${target}`);
+    }
   };
   const mouse = (type, { x, y }) =>
     send("Input.dispatchMouseEvent", {
