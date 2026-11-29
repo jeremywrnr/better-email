@@ -23,12 +23,13 @@ export default async function* timeline(source) {
     const end = Date.now() - t0;
     const dur = Math.round(data.details?.duration_ms ?? 0);
     const status = type === "test:fail" ? "fail" : data.skip ? "skip" : "pass";
-    if (status === "fail" && data.details?.type !== "suite") failed++;
+    const suite = data.details?.type === "suite";
+    if (status === "fail" && !suite) failed++;
     const row = {
       name: data.name,
       file: data.file?.split("/").pop(),
       nesting: data.nesting,
-      suite: data.details?.type === "suite",
+      suite,
       status,
       start: end - dur,
       dur,
